@@ -34,6 +34,11 @@ namespace ResortEmpire.UI
         [SerializeField] private TMP_Text resortValueText;
         [SerializeField] private int resortValueGain = 20;
 
+        [Header("Materials (SS-154): Lv4 and Lv5 also cost Materials")]
+        [Tooltip("Optional row with a Materials icon. If it is empty, the Materials price is added to the Coins price text.")]
+        [SerializeField] private GameObject materialsCostRoot;
+        [SerializeField] private TMP_Text materialsCostText;
+
         [Header("Stav a tlacidla")]
         [SerializeField] private TMP_Text feedbackText;
         [SerializeField] private Button upgradeNowButton;
@@ -53,6 +58,7 @@ namespace ResortEmpire.UI
             if (GameState.Instance == null) return;
             GameState.Instance.OnStateChanged += HandleStateChanged;
             GameState.Instance.CoinsChanged += HandleCoinsChanged;
+            GameState.Instance.MaterialsChanged += HandleMaterialsChanged; 
         }
 
         private void OnDisable()
@@ -60,6 +66,7 @@ namespace ResortEmpire.UI
             if (GameState.Instance == null) return;
             GameState.Instance.OnStateChanged -= HandleStateChanged;
             GameState.Instance.CoinsChanged -= HandleCoinsChanged;
+            GameState.Instance.MaterialsChanged -= HandleMaterialsChanged; 
         }
 
         public void Open(Building building, string suggestionHint = null)
@@ -98,20 +105,27 @@ namespace ResortEmpire.UI
                 if (capacityAfterText != null) capacityAfterText.text = "MAX";
                 if (costText != null) costText.text = "-";
                 if (resortValueText != null) resortValueText.text = "";
+                ShowMaterialsCost(0); 
                 if (feedbackText != null) feedbackText.text = "Max level";
                 upgradeNowButton.gameObject.SetActive(false);
                 return;
             }
 
             int cost = current.NextUpgradeCost;
+            int materials = upgradeService != null ? upgradeService.GetMaterialsCost(current) : 0; 
             if (capacityAfterText != null) capacityAfterText.text = current.NextCapacity.ToString();
-            if (costText != null) costText.text = cost.ToString("N0");
+            if (costText != null)
+                costText.text = materials > 0 && materialsCostText == null
+                    ? $"{cost:N0} + {materials} Materials"
+                    : cost.ToString("N0");
+            ShowMaterialsCost(materials);
             if (resortValueText != null) resortValueText.text = $"+{resortValueGain} Resort Value";
             upgradeNowButton.gameObject.SetActive(true);
 
             int coins = GameState.Instance != null ? GameState.Instance.Coins : 0;
+            int ownedMaterials = GameState.Instance != null ? GameState.Instance.Materials : 0;
             if (feedbackText != null)
-                feedbackText.text = coins < cost ? $"Missing: {cost - coins:N0} Coins" : (hint ?? "");
+                feedbackText.text = MissingText(cost - coins, materials - ownedMaterials) ?? (hint ?? "");
         }
 
         private void OnUpgradeNow()
@@ -124,6 +138,7 @@ namespace ResortEmpire.UI
                     Close();
                     break;
                 case UpgradeResult.NotEnoughCoins:
+                case UpgradeResult.NotEnoughMaterials: 
                 case UpgradeResult.MaxLevel:
                     Refresh();
                     break;
@@ -151,5 +166,25 @@ namespace ResortEmpire.UI
         }
 
         private void HandleCoinsChanged(int coins) => Refresh();
+
+        private void HandleMaterialsChanged(int materials) => Refresh();
+
+        private void ShowMaterialsCost(int materials)
+        {
+            if (materialsCostText != null) materialsCostText.text = materials.ToString();
+
+            GameObject row = materialsCostRoot != null
+                ? materialsCostRoot
+                : (materialsCostText != null ? materialsCostText.gameObject : null);
+            if (row != null) row.SetActive(materials > 0);
+        }
+
+        private static string MissingText(int missingCoins, int missingMaterials)
+        {
+            if (missingCoins <= 0 && missingMaterials <= 0) return null;
+            if (missingMaterials <= 0) return $"Missing: {missingCoins:N0} Coins";
+            if (missingCoins <= 0) return $"Missing: {missingMaterials} Materials";
+            return $"Missing: {missingCoins:N0} Coins, {missingMaterials} Materials";
+        }
     }
 }

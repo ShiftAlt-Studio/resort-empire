@@ -25,6 +25,7 @@ namespace ResortEmpire.UI
         [SerializeField] private Sprite reputationSprite;
         [SerializeField] private Sprite coinSprite;
         [SerializeField] private Sprite energySprite;
+        [SerializeField] private Sprite materialsSprite; 
         [SerializeField] private Sprite giftSprite;
         [SerializeField] private Sprite claimButtonIconSprite;
 
@@ -35,6 +36,7 @@ namespace ResortEmpire.UI
         [SerializeField] private Color coinsColor = new Color(0.08f, 0.65f, 0.34f, 1f);        // #14A657
         [SerializeField] private Color energyColor = new Color(0.02f, 0.56f, 0.85f, 1f);       // #058FD9
         [SerializeField] private Color resortValueColor = new Color(0.95f, 0.65f, 0.08f, 1f);  // #F2A614
+        [SerializeField] private Color materialsColor = new Color(0.71f, 0.33f, 0.04f, 1f);    // #B5540A (SS-153)
         [SerializeField] private Color bonusPinkColor = new Color(0.86f, 0.15f, 0.47f, 1f);    // #DB2678
         [SerializeField] private bool showConfetti = true;
 
@@ -56,6 +58,8 @@ namespace ResortEmpire.UI
         private TMP_Text energyRewardText;
         private GameObject resortValueRow;
         private TMP_Text resortValueRewardText;
+        private GameObject materialsRow;
+        private TMP_Text materialsRewardText;
         private GameObject bonusRow;
         private TMP_Text bonusRewardText;
 
@@ -173,6 +177,12 @@ namespace ResortEmpire.UI
                     $"+{summary.ResortValueGranted} Resort Value ({summary.ResortValueBefore} -> {summary.ResortValueAfter})";
             if (resortValueRow != null)
                 resortValueRow.SetActive(summary.ResortValueGranted > 0);
+
+
+            if (materialsRewardText != null)
+                materialsRewardText.text = $"+{summary.MaterialsGranted} Materials";
+            if (materialsRow != null)
+                materialsRow.SetActive(summary.MaterialsGranted > 0);
 
             bool hasBonus = !string.IsNullOrEmpty(summary.BonusLabel);
             if (bonusRewardText != null)
@@ -467,7 +477,7 @@ namespace ResortEmpire.UI
                 FontStyles.Bold,
                 TextAlignmentOptions.Left);
 
-            // Row container with VerticalLayoutGroup so hidden rows leave no empty gaps
+
             GameObject rowsHolder = new GameObject("RewardRows", typeof(RectTransform), typeof(VerticalLayoutGroup));
             rowsHolder.transform.SetParent(rwInner, false);
             RectTransform rowsRt = rowsHolder.GetComponent<RectTransform>();
@@ -477,7 +487,7 @@ namespace ResortEmpire.UI
             rowsRt.anchoredPosition = new Vector2(0f, -26f);
 
             VerticalLayoutGroup vlg = rowsHolder.GetComponent<VerticalLayoutGroup>();
-            vlg.spacing = 12f;
+            vlg.spacing = 8f; 
             vlg.childAlignment = TextAnchor.UpperLeft;
             vlg.childControlWidth = true;
             vlg.childControlHeight = false;
@@ -499,6 +509,10 @@ namespace ResortEmpire.UI
             resortValueRow = CreateRewardRow(
                 rowsHolder.transform, "ResortValueRow", starOutlineSprite != null ? starOutlineSprite : starFilledSprite, resortValueColor,
                 "+50 Resort Value (700 -> 750)", bodyFont, out resortValueRewardText);
+
+            materialsRow = CreateRewardRow(
+                rowsHolder.transform, "MaterialsRow", materialsSprite, materialsColor,
+                "+3 Materials", bodyFont, out materialsRewardText);
 
             bonusRow = CreateRewardRow(
                 rowsHolder.transform, "BonusRow", giftSprite, bonusPinkColor,
@@ -630,7 +644,7 @@ namespace ResortEmpire.UI
         {
             GameObject row = new GameObject(name, typeof(RectTransform), typeof(HorizontalLayoutGroup));
             row.transform.SetParent(parent, false);
-            row.GetComponent<RectTransform>().sizeDelta = new Vector2(590f, 50f);
+            row.GetComponent<RectTransform>().sizeDelta = new Vector2(590f, 44f);
 
             HorizontalLayoutGroup hlg = row.GetComponent<HorizontalLayoutGroup>();
             hlg.spacing = 16f;
@@ -659,7 +673,7 @@ namespace ResortEmpire.UI
 
             GameObject textGo = new GameObject("Label", typeof(RectTransform), typeof(TextMeshProUGUI));
             textGo.transform.SetParent(row.transform, false);
-            textGo.GetComponent<RectTransform>().sizeDelta = new Vector2(532f, 48f);
+            textGo.GetComponent<RectTransform>().sizeDelta = new Vector2(532f, 44f);
 
             TextMeshProUGUI tmp = textGo.GetComponent<TextMeshProUGUI>();
             if (font != null) tmp.font = font;

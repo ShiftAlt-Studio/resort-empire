@@ -11,6 +11,7 @@ namespace ResortEmpire.Core
         public int ReputationGranted;
         public int CoinsGranted;
         public int EnergyGranted;
+        public int MaterialsGranted; 
         public int ResortValueGranted;
         public int GemsGranted;
         public int ResortValueBefore;
@@ -67,6 +68,7 @@ namespace ResortEmpire.Core
             int reputation = CalculateRangeReward(result.Guest.Reputation, factor, minGuaranteed: 1);
             int coins = CalculateRangeReward(result.Guest.Coins, factor, minGuaranteed: 1);
             int energy = CalculateRangeReward(result.Guest.Energy, factor, minGuaranteed: 0);
+            int materials = CalculateRangeReward(result.Guest.Materials, factor, minGuaranteed: 0); 
             int resortValue = CalculateRangeReward(result.Guest.ResortValue, factor, minGuaranteed: 1);
 
             int resortBefore = GameState.Instance != null ? GameState.Instance.ResortValue : 0;
@@ -78,6 +80,8 @@ namespace ResortEmpire.Core
                 GameState.Instance.AddCoins(coins);
                 if (energy > 0)
                     GameState.Instance.AddEnergy(energy);
+                if (materials > 0)
+                    GameState.Instance.AddMaterials(materials); 
                 GameState.Instance.AddResortValue(resortValue);
 
                 if (result.IsPerfect)
@@ -100,6 +104,7 @@ namespace ResortEmpire.Core
                 ReputationGranted = reputation,
                 CoinsGranted = coins,
                 EnergyGranted = energy,
+                MaterialsGranted = materials,
                 ResortValueGranted = resortValue,
                 GemsGranted = gems,
                 ResortValueBefore = resortBefore,
@@ -113,7 +118,7 @@ namespace ResortEmpire.Core
 
             Debug.Log(
                 $"[VipRewardService] {result.Guest.GuestName} finished ({result.Stars}* / {result.SatisfactionPercent:F0}%, perfect={result.IsPerfect}): " +
-                $"+{reputation} Rep, +{coins} Coins, +{energy} Energy, +{resortValue} Resort Value ({resortBefore}->{resortAfter}), +{gems} Gems");
+                $"+{reputation} Rep, +{coins} Coins, +{energy} Energy, +{materials} Materials, +{resortValue} Resort Value ({resortBefore}->{resortAfter}), +{gems} Gems");
 
             RewardsGranted?.Invoke(LastSummary);
         }

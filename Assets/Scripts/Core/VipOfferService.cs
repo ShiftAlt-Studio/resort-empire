@@ -107,6 +107,17 @@ namespace ResortEmpire.Core
             OfferChanged?.Invoke(Current);
         }
 
+        public bool TryRefreshGuestOffer(out VipOffer refreshedOffer)
+        {
+            refreshedOffer = null;
+            if (Current != null && Current.Status == VipOfferStatus.Accepted)
+                return false;
+
+            CreateOffer();
+            refreshedOffer = Current;
+            return refreshedOffer != null;
+        }
+
         private void HandleStateChanged(ResortState state)
         {
             if (state != ResortState.AWAITING_WAVE) return;

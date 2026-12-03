@@ -18342,6 +18342,9 @@ GameObject:
   - component: {fileID: 858441120}
   - component: {fileID: 858441121}
   - component: {fileID: 858441122}
+  - component: {fileID: 858441125}
+  - component: {fileID: 858441124}
+  - component: {fileID: 858441123}
   m_Layer: 5
   m_Name: HUD
   m_TagString: Untagged
@@ -18442,6 +18445,7 @@ MonoBehaviour:
   energyIconColor: {r: 0.08, g: 0.56, b: 0.92, a: 1}
   resortValueIconColor: {r: 0.96, g: 0.72, b: 0.1, a: 1}
   rewardFlyAnimation: {fileID: 1655443529}
+  rewardedVideoService: {fileID: 0}
 --- !u!114 &858441122
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -18479,6 +18483,62 @@ MonoBehaviour:
   materialsColor: {r: 0.71, g: 0.33, b: 0.04, a: 1}
   bonusPinkColor: {r: 0.86, g: 0.15, b: 0.47, a: 1}
   showConfetti: 1
+--- !u!114 &858441123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 858441118}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0d7702c3f1f7b85478a0608dc9aae346, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResortEmpire.UI.ComebackRewardPanel
+  comebackService: {fileID: 0}
+  rewardFlyAnimation: {fileID: 1655443529}
+  titleFontAsset: {fileID: 11400000, guid: 979e9fe3d9c19894b97f776a5a37253b, type: 2}
+  bodyFontAsset: {fileID: 11400000, guid: 4f83db203dac48540bc162e2830d0e41, type: 2}
+  cardSprite: {fileID: -2002116206892036541, guid: 7cef609061ffb0a4dbae00b9e1bc4357, type: 3}
+  pillSprite: {fileID: 3406204257168386225, guid: 2a897df669dbdac4db84fb5b5d684521, type: 3}
+--- !u!114 &858441124
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 858441118}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: cb68da9d5e85a0a44887d73d5adbea5e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResortEmpire.UI.GemShopPanel
+  gemShopService: {fileID: 0}
+  titleFontAsset: {fileID: 11400000, guid: 979e9fe3d9c19894b97f776a5a37253b, type: 2}
+  bodyFontAsset: {fileID: 11400000, guid: 4f83db203dac48540bc162e2830d0e41, type: 2}
+  cardSprite: {fileID: -2002116206892036541, guid: 7cef609061ffb0a4dbae00b9e1bc4357, type: 3}
+  pillSprite: {fileID: 3406204257168386225, guid: 2a897df669dbdac4db84fb5b5d684521, type: 3}
+  createHudButton: 1
+  hudButtonAnchoredPosition: {x: -305, y: 54}
+--- !u!114 &858441125
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 858441118}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b4502ec7d6ad0c747bfa50e0260d3e4d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResortEmpire.UI.RewardedVideoPanel
+  rewardedVideoService: {fileID: 0}
+  titleFontAsset: {fileID: 11400000, guid: 979e9fe3d9c19894b97f776a5a37253b, type: 2}
+  bodyFontAsset: {fileID: 11400000, guid: 4f83db203dac48540bc162e2830d0e41, type: 2}
+  cardSprite: {fileID: -2002116206892036541, guid: 7cef609061ffb0a4dbae00b9e1bc4357, type: 3}
+  pillSprite: {fileID: 3406204257168386225, guid: 2a897df669dbdac4db84fb5b5d684521, type: 3}
+  createHudButton: 1
+  hudButtonAnchoredPosition: {x: -115, y: 54}
 --- !u!1 &858445007
 GameObject:
   m_ObjectHideFlags: 0
@@ -35984,6 +36044,9 @@ GameObject:
   - component: {fileID: 1777466696}
   - component: {fileID: 1777466697}
   - component: {fileID: 1777466698}
+  - component: {fileID: 1777466701}
+  - component: {fileID: 1777466700}
+  - component: {fileID: 1777466699}
   m_Layer: 0
   m_Name: GameState
   m_TagString: Untagged
@@ -36140,6 +36203,58 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::ResortEmpire.Core.VipRewardService
   visitService: {fileID: 2001371391}
+--- !u!114 &1777466699
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1777466689}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b9f63fefc0cf3e4896075691315ea3d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResortEmpire.Core.ComebackRewardService
+  minInactivityHours: 24
+  baseCoins: 250
+  baseEnergy: 20
+  baseMaterials: 2
+  extraCoinsPerExtraDay: 100
+  maxScaledDays: 5
+--- !u!114 &1777466700
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1777466689}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 04b5032f90d4d1147b0127bc1b5b6dd1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResortEmpire.Core.GemShopService
+  staffHiringService: {fileID: 0}
+  workerAllocation: {fileID: 0}
+--- !u!114 &1777466701
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1777466689}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 7950de1b7f631e74299d20d20aa9cf5e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::ResortEmpire.Core.RewardedVideoService
+  stubProvider: {fileID: 0}
+  waveRewardService: {fileID: 0}
+  vipOfferService: {fileID: 0}
+  fallbackDoubleTipsCoins: 60
+  energyRefillAmount: 20
+  dailyChestCoins: 150
+  dailyChestMaterials: 2
+  dailyChestEnergy: 10
 --- !u!1 &1784245210
 GameObject:
   m_ObjectHideFlags: 0

@@ -12,6 +12,10 @@ namespace ResortEmpire.Core
         [SerializeField] private int startingCoins = 1000;
         [SerializeField] private int startingEnergy = 45;
         [SerializeField] private int startingResortValue = 700;
+        [SerializeField] private int startingMaterials = 0;
+        [SerializeField] private int startingGems = 0;
+        [SerializeField] private int startingReputation = 0;
+        [SerializeField] private int firstPerfectStayGems = 10;
 
         public ResortState CurrentState { get; private set; }
         public ResortState PreviousState { get; private set; }
@@ -20,6 +24,10 @@ namespace ResortEmpire.Core
         public int Coins { get; private set; }
         public int Energy { get; private set; }
         public int ResortValue { get; private set; }
+        public int Materials { get; private set; }
+        public int Gems { get; private set; }
+        public int Reputation { get; private set; }
+        public bool FirstPerfectStayRewarded { get; private set; }
 
         public bool IsResumingFromPause { get; private set; }
         public int CompletedWaves
@@ -36,6 +44,9 @@ namespace ResortEmpire.Core
         public event Action<int> CoinsChanged;
         public event Action<int> EnergyChanged;
         public event Action<int> ResortValueChanged;
+        public event Action<int> MaterialsChanged;
+        public event Action<int> GemsChanged;
+        public event Action<int> ReputationChanged;
         public event Action<GuestNeedType> NeedUnlocked;
 
         private ResortState stateBeforePause = ResortState.AWAITING_WAVE;
@@ -62,6 +73,9 @@ namespace ResortEmpire.Core
             Coins = startingCoins;
             Energy = startingEnergy;
             ResortValue = startingResortValue;
+            Materials = startingMaterials;
+            Gems = startingGems;
+            Reputation = startingReputation;
 
             Debug.Log($"GameState: {CurrentState}, workers: {AvailableWorkers}, coins: {Coins}, energy: {Energy}, resortValue: {ResortValue}");
         }
@@ -201,6 +215,89 @@ namespace ResortEmpire.Core
             EnergyChanged?.Invoke(Energy);
             return true;
         }
+
+        public void AddMaterials(int amount)
+        {
+            if (amount <= 0) return;
+            Materials += amount;
+            Debug.Log($"[GameState] +{amount} Materials -> {Materials}");
+            MaterialsChanged?.Invoke(Materials);
+        }
+
+        public bool TrySpendMaterials(int amount)
+        {
+            if (amount < 0 || Materials < amount) return false;
+            Materials -= amount;
+            MaterialsChanged?.Invoke(Materials);
+            return true;
+        }
+
+        public void RestoreMaterials(int amount)
+        {
+            Materials = Mathf.Max(0, amount);
+            MaterialsChanged?.Invoke(Materials);
+        }
+         public void AddGems(int amount)
+        {
+            if (amount <= 0) return;
+            Gems += amount;
+            Debug.Log($"[GameState] +{amount} Gems -> {Gems}");
+            GemsChanged?.Invoke(Gems);
+        }
+
+        public bool TrySpendGems(int amount)
+        {
+            if (amount < 0 || Gems < amount) return false;
+            Gems -= amount;
+            GemsChanged?.Invoke(Gems);
+            return true;
+        }
+
+        public void RestoreGems(int amount, bool firstPerfectStayRewarded)
+        {
+            Gems = Mathf.Max(0, amount);
+            FirstPerfectStayRewarded = firstPerfectStayRewarded;
+            GemsChanged?.Invoke(Gems);
+        }
+
+        public int GrantFirstPerfectStayGems()
+        {
+            if (FirstPerfectStayRewarded) return 0;
+            FirstPerfectStayRewarded = true;
+            AddGems(firstPerfectStayGems);
+            return firstPerfectStayGems;
+        }
+
+         public void AddReputation(int amount)
+        {
+            if (amount <= 0) return;
+            Reputation += amount;
+            Debug.Log($"[GameState] +{amount} Reputation -> {Reputation}");
+            ReputationChanged?.Invoke(Reputation);
+        }
+
+        public bool HasReputation(int required) => Reputation >= required;
+
+        public void RestoreReputation(int amount)
+        {
+            Reputation = Mathf.Max(0, amount);
+            ReputationChanged?.Invoke(Reputation);
+        }
+
+        [ContextMenu("Debug/Add 10 Reputation")]
+        private void DebugAddReputation() => AddReputation(10);
+        
+        [ContextMenu("Debug/Grant First Perfect Stay Gems")]
+        private void DebugFirstPerfectStay() => Debug.Log($"First Perfect Stay: +{GrantFirstPerfectStayGems()} Gems");
+        
+        [ContextMenu("Debug/Spend All Energy")]
+        private void DebugSpendAllEnergy() => TrySpendEnergy(Energy);
+
+        [ContextMenu("Debug/Add 5 Gems")]
+        private void DebugAddGems() => AddGems(5);
+
+        [ContextMenu("Debug/Add 5 Materials")]
+        private void DebugAddMaterials() => AddMaterials(5);
 
         public void AddResortValue(int amount)
         {

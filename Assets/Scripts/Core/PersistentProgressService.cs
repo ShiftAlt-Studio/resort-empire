@@ -18,12 +18,17 @@ namespace ResortEmpire.Core
         public int coins = 1000;
         public int energy = 45;
         public int resortValue = 700;
+        public int materials = 0;
+        public int gems = 0;
+        public int reputation = 0;
+        public bool firstPerfectStayRewarded = false;
         public int availableWorkers = 2;
 
         public List<AreaType> unlockedAreas = new List<AreaType>();
         public List<GuestNeedType> unlockedNeeds = new List<GuestNeedType>();
         public List<SavedBuildingLevel> buildingLevels = new List<SavedBuildingLevel>();
         public bool[] staffedNeeds = Array.Empty<bool>();
+        public int[] workerCounts;
     }
 
 
@@ -72,6 +77,9 @@ namespace ResortEmpire.Core
                 GameState.Instance.CoinsChanged += OnAnyIntChanged;
                 GameState.Instance.EnergyChanged += OnAnyIntChanged;
                 GameState.Instance.ResortValueChanged += OnAnyIntChanged;
+                GameState.Instance.MaterialsChanged += OnAnyIntChanged;
+                GameState.Instance.GemsChanged += OnAnyIntChanged;
+                GameState.Instance.ReputationChanged += OnAnyIntChanged;
                 GameState.Instance.NeedUnlocked += OnNeedUnlocked;
                 GameState.Instance.OnStateChanged += OnStateChanged;
             }
@@ -95,6 +103,9 @@ namespace ResortEmpire.Core
                 GameState.Instance.CoinsChanged -= OnAnyIntChanged;
                 GameState.Instance.EnergyChanged -= OnAnyIntChanged;
                 GameState.Instance.ResortValueChanged -= OnAnyIntChanged;
+                GameState.Instance.MaterialsChanged -= OnAnyIntChanged;
+                GameState.Instance.GemsChanged -= OnAnyIntChanged;
+                GameState.Instance.ReputationChanged -= OnAnyIntChanged;
                 GameState.Instance.NeedUnlocked -= OnNeedUnlocked;
                 GameState.Instance.OnStateChanged -= OnStateChanged;
             }
@@ -133,6 +144,10 @@ namespace ResortEmpire.Core
                 coins = GameState.Instance.Coins,
                 energy = GameState.Instance.Energy,
                 resortValue = GameState.Instance.ResortValue,
+                materials = GameState.Instance.Materials,
+                gems = GameState.Instance.Gems,
+                reputation = GameState.Instance.Reputation,
+                firstPerfectStayRewarded = GameState.Instance.FirstPerfectStayRewarded,
                 availableWorkers = GameState.Instance.AvailableWorkers,
                 unlockedNeeds = GameState.Instance.GetUnlockedNeedsSnapshot(),
                 unlockedAreas = areaActivationService != null
@@ -140,7 +155,10 @@ namespace ResortEmpire.Core
                     : new List<AreaType>(),
                 staffedNeeds = workerAllocation != null
                     ? workerAllocation.GetStaffedSnapshot()
-                    : Array.Empty<bool>()
+                    : Array.Empty<bool>(),
+                workerCounts = workerAllocation != null
+                    ? workerAllocation.GetWorkerCountsSnapshot()
+                    : Array.Empty<int>()
             };
 
             foreach (Building b in CollectAllBuildings())
@@ -174,6 +192,9 @@ namespace ResortEmpire.Core
                     areaActivationService.RestoreUnlockedAreas(data.unlockedAreas);
 
                 GameState.Instance.RestoreUnlockedNeeds(data.unlockedNeeds);
+                GameState.Instance.RestoreMaterials(data.materials);
+                GameState.Instance.RestoreGems(data.gems, data.firstPerfectStayRewarded);
+                GameState.Instance.RestoreReputation(data.reputation);
 
                 if (data.buildingLevels != null)
                 {
@@ -187,8 +208,13 @@ namespace ResortEmpire.Core
                 }
 
                 GameState.Instance.SetWorkers(data.availableWorkers);
-                if (workerAllocation != null && data.staffedNeeds != null)
-                    workerAllocation.RestoreStaffedSnapshot(data.staffedNeeds);
+                if (workerAllocation != null)
+                {
+                    if (data.workerCounts != null && data.workerCounts.Length > 0)
+                        workerAllocation.RestoreWorkerCountsSnapshot(data.workerCounts);
+                    else if (data.staffedNeeds != null)
+                        workerAllocation.RestoreStaffedSnapshot(data.staffedNeeds);
+                }
 
 
                 if (GameState.Instance.CurrentState != ResortState.WAVE_INCOMING
@@ -200,11 +226,12 @@ namespace ResortEmpire.Core
                         data.energy,
                         data.resortValue,
                         ResortState.AWAITING_WAVE,
-                        data.unlockedNeeds);
+                        data.unlockedNeeds
+                    );
                 }
 
 
-                Debug.Log($"[PersistentProgressService] Loaded progress: Wave {data.waveNumber}, Coins {data.coins}, Energy {data.energy}, ResortValue {data.resortValue}, Workers {data.availableWorkers}.");
+                Debug.Log($"[PersistentProgressService] Loaded progress: Wave {data.waveNumber}, Coins {data.coins}, Energy {data.energy}, ResortValue {data.resortValue}, Materials {data.materials}, Gems {data.gems}, Reputation {data.reputation}, Workers {data.availableWorkers}.");
             }
             finally
             {

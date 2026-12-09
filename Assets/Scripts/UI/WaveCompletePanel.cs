@@ -55,6 +55,11 @@ namespace ResortEmpire.UI
         [SerializeField] private RewardFlyAnimation rewardFlyAnimation;
         private bool claiming;
 
+        [SerializeField] private RewardedVideoService rewardedVideoService;
+        private Button doubleTipsButton;
+        private TMP_Text doubleTipsButtonText;
+        private WaveRewardSummary activeSummary;
+
         private readonly List<Image> starCenterFills = new List<Image>(5);
         private readonly List<Image> starRingImages = new List<Image>(5);
         private Image goodIconImg;
@@ -88,6 +93,8 @@ namespace ResortEmpire.UI
                 buildingRegistry = FindAnyObjectByType<BuildingRegistry>();
             if (waveSatisfaction == null)
                 waveSatisfaction = FindAnyObjectByType<WaveSatisfaction>();
+            if (rewardedVideoService == null)
+                rewardedVideoService = FindAnyObjectByType<RewardedVideoService>();
 
             if (rewardService != null)
                 rewardService.RewardsGranted += ShowWaveResults;
@@ -106,6 +113,9 @@ namespace ResortEmpire.UI
 
             if (GameState.Instance != null)
                 GameState.Instance.OnStateChanged -= HandleStateChanged;
+
+            if (doubleTipsButton != null)
+                doubleTipsButton.onClick.RemoveListener(OnDoubleTipsClicked);   
         }
 
         public void ShowWaveResults(WaveRewardSummary summary)
@@ -151,6 +161,20 @@ namespace ResortEmpire.UI
             if (resortValueRewardText != null)
                 resortValueRewardText.text = $"+{summary.ResortValueGranted} Resort Value";
 
+            activeSummary = summary;
+            bool canDouble = rewardedVideoService != null &&
+                             summary.CoinsGranted > 0 &&
+                             rewardedVideoService.CanOffer(RewardedAdPlacement.DoubleTips, out _);
+
+            if (doubleTipsButton != null)
+            {
+                doubleTipsButton.gameObject.SetActive(canDouble);
+                doubleTipsButton.interactable = canDouble;
+                if (doubleTipsButtonText != null)
+                    doubleTipsButtonText.text = $"2x TIPS (+{summary.CoinsGranted:N0}) - AD";
+            }
+
+            UpdateBottomButtonsLayout(canDouble);
 
             bool hasMaterials = summary.MaterialsGranted > 0;
             if (materialsRewardText != null)
@@ -231,6 +255,35 @@ namespace ResortEmpire.UI
                 : "No major bottlenecks detected";
         }
 
+        private void OnDoubleTipsClicked()
+        {
+            if (claiming || rewardedVideoService == null) return;
+            if (doubleTipsButton != null) doubleTipsButton.interactable = false;
+            if (claimRewardsButton != null) claimRewardsButton.interactable = false;
+
+            rewardedVideoService.RequestWatchAd(RewardedAdPlacement.DoubleTips, outcome =>
+            {
+                if (claimRewardsButton != null && !claiming)
+                    claimRewardsButton.interactable = true;
+
+                if (outcome.Outcome == RewardedAdOutcome.Completed)
+                {
+                    int doubledTotal = activeSummary.CoinsGranted + outcome.CoinsGranted;
+                    if (coinsRewardText != null)
+                        coinsRewardText.text = $"+{doubledTotal:N0} Coins (2x!)";
+                    if (doubleTipsButton != null)
+                        doubleTipsButton.gameObject.SetActive(false);
+
+                    UpdateBottomButtonsLayout(false);
+                }
+                else
+                {
+                    if (doubleTipsButton != null && !claiming)
+                        doubleTipsButton.interactable = true;
+                }
+            });
+        }
+
         private void OnClaimClicked()
         {
             if (claiming) return;
@@ -238,6 +291,7 @@ namespace ResortEmpire.UI
 
             claiming = true;
             if (claimRewardsButton != null) claimRewardsButton.interactable = false;
+            if (doubleTipsButton != null) doubleTipsButton.interactable = false;
 
             if (rewardFlyAnimation == null)
                 rewardFlyAnimation = GetComponent<RewardFlyAnimation>();
@@ -253,6 +307,14 @@ namespace ResortEmpire.UI
                 energyRewardText != null ? energyRewardText.rectTransform : null,
                 resortValueRewardText != null ? resortValueRewardText.rectTransform : null,
                 FinishClaim);
+        }
+
+        private void UpdateBottomButtonsLayout(bool showDoubleTips)
+        {
+            if (claimRewardsButton == null) return;
+            RectTransform claimRt = claimRewardsButton.GetComponent<RectTransform>();
+            if (claimRt != null)
+                claimRt.anchoredPosition = new Vector2(showDoubleTips ? -235f : 0f, -330f);
         }
 
         private void FinishClaim()
@@ -368,6 +430,29 @@ namespace ResortEmpire.UI
 
             claimRewardsButton = btnObj.GetComponent<Button>();
             CreateLabel(btnObj.transform, "ButtonText", "CLAIM REWARDS", 32, Vector2.zero, new Vector2(390f, 64f), Color.white, headerFont, FontStyles.Bold, TextAlignmentOptions.Center);
+
+            GameObject adBtnObj = new GameObject("DoubleTipsAdButton", typeof(RectTransform), typeof(Image), typeof(Button), typeof(Outline));
+            adBtnObj.transform.SetParent(panelRoot.transform, false);
+            RectTransform adBtnRt = adBtnObj.GetComponent<RectTransform>();
+            adBtnRt.anchorMin = new Vector2(0.5f, 0.5f);
+            adBtnRt.anchorMax = new Vector2(0.5f, 0.5f);
+            adBtnRt.sizeDelta = new Vector2(430f, 94f);
+            adBtnRt.anchoredPosition = new Vector2(235f, -330f);
+
+            Color purpleAd = new Color(0.49f, 0.23f, 0.93f, 1f);
+            ApplySpriteCleanly(adBtnObj.GetComponent<Image>(), buttonSprite, purpleAd, true);
+
+            Outline adOutline = adBtnObj.GetComponent<Outline>();
+            adOutline.effectColor = brownOutline;
+            adOutline.effectDistance = new Vector2(4f, -4f);
+
+            doubleTipsButton = adBtnObj.GetComponent<Button>();
+            doubleTipsButton.onClick.AddListener(OnDoubleTipsClicked);
+            doubleTipsButtonText = CreateLabel(adBtnObj.transform, "AdButtonText", "2x TIPS (AD)", 24, Vector2.zero, new Vector2(390f, 64f), Color.white, headerFont, FontStyles.Bold, TextAlignmentOptions.Center);
+            doubleTipsButtonText.textWrappingMode = TextWrappingModes.NoWrap;
+            doubleTipsButtonText.enableAutoSizing = true;
+            doubleTipsButtonText.fontSizeMin = 18f;
+            doubleTipsButtonText.fontSizeMax = 24f;
         }
 
         private void CreateStarsRow(Transform parent, Vector2 anchoredPos)

@@ -17,7 +17,8 @@ namespace ResortEmpire.UI
         [SerializeField] private BottleneckDetector bottleneckDetector;
         [SerializeField] private SpeedUpService speedUpService;
         [SerializeField] private AreaActivationService areaActivationService;
-
+        [SerializeField]
+        private PersistentProgressService persistentProgressService;
         private int currentStep;
         private bool completed;
         private bool initialized;
@@ -28,6 +29,7 @@ namespace ResortEmpire.UI
 
         public int CurrentStep => currentStep;
         public bool IsCompleted => completed;
+
 
         private IEnumerator Start()
         {
@@ -40,16 +42,60 @@ namespace ResortEmpire.UI
             if (gameState == null)
                 yield break;
 
+            if (persistentProgressService == null)
+            {
+                persistentProgressService =
+                    FindAnyObjectByType<PersistentProgressService>();
+            }
+
             buildings = FindObjectsByType<Building>(
                 FindObjectsInactive.Include
             );
+
+            if (persistentProgressService != null)
+            {
+                if (persistentProgressService.HasTutorialProgress)
+                {
+                    currentStep = Mathf.Max(
+                        0,
+                        persistentProgressService.SavedTutorialStep
+                    );
+
+                    completed =
+                        persistentProgressService.SavedTutorialCompleted;
+                }
+                else
+                {
+                    currentStep = 0;
+
+                    completed =
+                        gameState.CurrentWaveNumber > 1 ||
+                        gameState.CurrentState != ResortState.AWAITING_WAVE;
+                }
+            }
+
+            if (!completed &&
+                gameState.CurrentState != ResortState.AWAITING_WAVE)
+            {
+                while (steps != null &&
+                       currentStep < steps.Length &&
+                       steps[currentStep].maxWave == 1 &&
+                       steps[currentStep].requireState &&
+                       steps[currentStep].requiredState ==
+                           ResortState.AWAITING_WAVE)
+                {
+                    currentStep++;
+                }
+            }
 
             SubscribeEvents();
 
             initialized = true;
 
+            SaveProgress();
             ShowCurrentStep();
         }
+
 
         private void SubscribeEvents()
         {
@@ -214,6 +260,15 @@ namespace ResortEmpire.UI
                 return;
 
             currentStep++;
+
+            if (currentStep >= steps.Length)
+            {
+                FinishTutorial();
+                return;
+            }
+
+            SaveProgress();
+
             ShowCurrentStep();
         }
 
@@ -309,7 +364,10 @@ namespace ResortEmpire.UI
         private void FinishTutorial()
         {
             completed = true;
+
             HideStep();
+
+            SaveProgress();
         }
 
         public void RestoreProgress(int step, bool isCompleted)
@@ -318,7 +376,22 @@ namespace ResortEmpire.UI
             completed = isCompleted;
 
             if (initialized)
+            {
+                SaveProgress();
                 ShowCurrentStep();
+            }
         }
+        private void SaveProgress()
+        {
+            if (!initialized ||
+                persistentProgressService == null)
+                return;
+
+            persistentProgressService.SaveTutorialProgress(
+                currentStep,
+                completed
+            );
+        }
+
     }
 }

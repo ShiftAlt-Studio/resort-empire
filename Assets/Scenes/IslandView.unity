@@ -7001,6 +7001,7 @@ MonoBehaviour:
   bottleneckDetector: {fileID: 701903417}
   speedUpService: {fileID: 1347869351}
   areaActivationService: {fileID: 1401844287}
+  persistentProgressService: {fileID: 1777466696}
 --- !u!114 &311557140
 MonoBehaviour:
   m_ObjectHideFlags: 0

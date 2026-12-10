@@ -24,6 +24,10 @@ namespace ResortEmpire.Core
         public bool firstPerfectStayRewarded = false;
         public int availableWorkers = 2;
 
+        public int tutorialStep = 0;
+        public bool tutorialCompleted = false;
+        public bool tutorialProgressSaved = false;
+
         public List<AreaType> unlockedAreas = new List<AreaType>();
         public List<GuestNeedType> unlockedNeeds = new List<GuestNeedType>();
         public List<SavedBuildingLevel> buildingLevels = new List<SavedBuildingLevel>();
@@ -41,7 +45,13 @@ namespace ResortEmpire.Core
         [SerializeField] private BuildingRegistry buildingRegistry;
 
         private bool isApplyingSave;
+        private int tutorialStep;
+        private bool tutorialCompleted;
+        private bool tutorialProgressSaved;
 
+        public int SavedTutorialStep => tutorialStep;
+        public bool SavedTutorialCompleted => tutorialCompleted;
+        public bool HasTutorialProgress => tutorialProgressSaved;
         private void Start()
         {
             if (areaActivationService == null)
@@ -149,6 +159,10 @@ namespace ResortEmpire.Core
                 reputation = GameState.Instance.Reputation,
                 firstPerfectStayRewarded = GameState.Instance.FirstPerfectStayRewarded,
                 availableWorkers = GameState.Instance.AvailableWorkers,
+
+                tutorialStep = this.tutorialStep,
+                tutorialCompleted = this.tutorialCompleted,
+                tutorialProgressSaved = this.tutorialProgressSaved,
                 unlockedNeeds = GameState.Instance.GetUnlockedNeedsSnapshot(),
                 unlockedAreas = areaActivationService != null
                     ? areaActivationService.GetUnlockedAreasSnapshot()
@@ -184,6 +198,10 @@ namespace ResortEmpire.Core
 
             PersistentSaveData data = JsonUtility.FromJson<PersistentSaveData>(json);
             if (data == null) return;
+
+            tutorialStep = data.tutorialStep;
+            tutorialCompleted = data.tutorialCompleted;
+            tutorialProgressSaved = data.tutorialProgressSaved;
 
             isApplyingSave = true;
             try
@@ -241,11 +259,24 @@ namespace ResortEmpire.Core
 
         public void DeleteSavedProgress()
         {
+            tutorialStep = 0;
+            tutorialCompleted = false;
+            tutorialProgressSaved = false;
+
             if (PlayerPrefs.HasKey(SaveKey))
             {
                 PlayerPrefs.DeleteKey(SaveKey);
                 PlayerPrefs.Save();
             }
+        }
+
+        public void SaveTutorialProgress(int step, bool completed)
+        {
+            tutorialStep = Mathf.Max(0, step);
+            tutorialCompleted = completed;
+            tutorialProgressSaved = true;
+
+            SaveProgress();
         }
 
         private List<Building> CollectAllBuildings()

@@ -2,6 +2,7 @@
 using System.Collections;
 using UnityEngine;
 using ResortEmpire.Core;
+using ResortEmpire.Analytics;
 
 namespace ResortEmpire.UI
 {
@@ -36,6 +37,10 @@ namespace ResortEmpire.UI
             tutorialUI.Hide();
 
             yield return null;
+
+            yield return new WaitUntil(
+                () => AnalyticsConsentController.HasDecision
+            );
 
             gameState = GameState.Instance;
 

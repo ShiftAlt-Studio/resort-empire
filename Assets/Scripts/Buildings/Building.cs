@@ -52,6 +52,28 @@ public class Building : MonoBehaviour
 
     private int SeatsAt(int lvl) => seatsByLevel[Mathf.Clamp(lvl, 1, MaxLevel) - 1];
 
+    public void Configure(
+        BuildingType type,
+        GuestNeedType need,
+        int initialLevel = 1,
+        int[] customSeats = null,
+        int[] customUpgradeCosts = null,
+        int[] customBaseQuality = null,
+        int[] customWorkerSlots = null)
+    {
+        buildingType = type;
+        servedNeed = need;
+        if (customSeats != null && customSeats.Length == MaxLevel)
+            seatsByLevel = (int[])customSeats.Clone();
+        if (customUpgradeCosts != null && customUpgradeCosts.Length == MaxLevel - 1)
+            upgradeCosts = (int[])customUpgradeCosts.Clone();
+        if (customBaseQuality != null && customBaseQuality.Length == MaxLevel)
+            baseQualityByLevel = (int[])customBaseQuality.Clone();
+        if (customWorkerSlots != null && customWorkerSlots.Length == MaxLevel)
+            workerSlotsByLevel = (int[])customWorkerSlots.Clone();
+        level = Mathf.Clamp(initialLevel, 1, MaxLevel);
+    }
+
     public void SetLevel(int newLevel)
     {
         newLevel = Mathf.Clamp(newLevel, 1, MaxLevel);

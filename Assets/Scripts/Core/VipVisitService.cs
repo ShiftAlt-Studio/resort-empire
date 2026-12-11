@@ -4,12 +4,32 @@ using UnityEngine;
 
 namespace ResortEmpire.Core
 {
+    [Serializable]
+    public struct SavedVipRequest
+    {
+        public VipRequestState state;
+        public float remainingSeconds;
+        public bool speedUpUsed;
+        public int qualityCap;
+        public string capReason;
+    }
+
+    [Serializable]
+    public class VipVisitSnapshot
+    {
+        public bool isActive;
+        public VipGuestType guestType;
+        public float remainingSeconds;
+        public List<SavedVipRequest> requests = new List<SavedVipRequest>();
+    }
+
     public class VipVisitService : MonoBehaviour
     {
         [SerializeField] private VipOfferService offerService;
         [SerializeField] private VipReadinessEvaluator readiness;
 
         private readonly List<VipRequest> requests = new List<VipRequest>();
+        private bool subscribed;
 
         public bool IsActive { get; private set; }
         public VipGuestDefinition Guest { get; private set; }
@@ -22,17 +42,106 @@ namespace ResortEmpire.Core
 
         private void Start()
         {
-            if (offerService == null) offerService = FindAnyObjectByType<VipOfferService>();
-            if (readiness == null) readiness = FindAnyObjectByType<VipReadinessEvaluator>();
+            Initialize();
+        }
+
+        public void Initialize(VipOfferService offer = null, VipReadinessEvaluator evaluator = null)
+        {
+            if (subscribed && offerService != null)
+            {
+                offerService.OfferAccepted -= HandleOfferAccepted;
+                subscribed = false;
+            }
+
+            if (offer != null) offerService = offer;
+            else if (offerService == null) offerService = FindAnyObjectByType<VipOfferService>();
+
+            if (evaluator != null) readiness = evaluator;
+            else if (readiness == null) readiness = FindAnyObjectByType<VipReadinessEvaluator>();
 
             if (offerService != null)
+            {
                 offerService.OfferAccepted += HandleOfferAccepted;
+                subscribed = true;
+            }
         }
 
         private void OnDestroy()
         {
-            if (offerService != null)
+            if (subscribed && offerService != null)
+            {
                 offerService.OfferAccepted -= HandleOfferAccepted;
+                subscribed = false;
+            }
+        }
+
+        public VipVisitSnapshot GetSnapshot()
+        {
+            var snap = new VipVisitSnapshot
+            {
+                isActive = IsActive,
+                guestType = Guest.Type,
+                remainingSeconds = RemainingSeconds
+            };
+
+            foreach (VipRequest r in requests)
+            {
+                snap.requests.Add(new SavedVipRequest
+                {
+                    state = r.State,
+                    remainingSeconds = r.RemainingSeconds,
+                    speedUpUsed = r.SpeedUpUsed,
+                    qualityCap = r.QualityCap,
+                    capReason = r.CapReason
+                });
+            }
+
+            return snap;
+        }
+
+        public void RestoreSnapshot(VipVisitSnapshot snap)
+        {
+            if (snap == null) return;
+
+            requests.Clear();
+            if (!snap.isActive)
+            {
+                IsActive = false;
+                RemainingSeconds = 0f;
+                return;
+            }
+
+            Guest = VipTable.Get(snap.guestType);
+            VipRequestDefinition[] defs = VipRequestTable.GetRequests(Guest.Type);
+            for (int i = 0; i < defs.Length; i++)
+            {
+                VipRequestDefinition def = defs[i];
+                int cap = 5;
+                string reason = string.Empty;
+                if (snap.requests != null && i < snap.requests.Count)
+                {
+                    cap = Mathf.Clamp(snap.requests[i].qualityCap, 1, 5);
+                    reason = snap.requests[i].capReason ?? string.Empty;
+                }
+                else if (readiness != null)
+                {
+                    readiness.EvaluateRequest(def, out cap, out reason);
+                }
+
+                var req = new VipRequest(def, cap, reason);
+                if (snap.requests != null && i < snap.requests.Count)
+                {
+                    SavedVipRequest saved = snap.requests[i];
+                    req.State = Enum.IsDefined(typeof(VipRequestState), saved.state) ? saved.state : req.State;
+                    req.RemainingSeconds = Mathf.Clamp(saved.remainingSeconds, 0f, def.DurationSeconds);
+                    req.SpeedUpUsed = saved.speedUpUsed;
+                }
+                requests.Add(req);
+            }
+
+            RemainingSeconds = Mathf.Clamp(snap.remainingSeconds, 0f, VipRequestTable.VisitSeconds);
+            IsActive = true;
+            VisitChanged?.Invoke();
         }
 
         private void Update()

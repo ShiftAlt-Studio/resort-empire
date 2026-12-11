@@ -39069,6 +39069,10 @@ MonoBehaviour:
   queueProcessor: {fileID: 0}
   workerAllocation: {fileID: 0}
   waveSatisfaction: {fileID: 0}
+  waveRewardService: {fileID: 0}
+  speedUpService: {fileID: 0}
+  vipOfferService: {fileID: 0}
+  vipVisitService: {fileID: 0}
   guestSpawner: {fileID: 0}
   suddenRush: {fileID: 0}
   editorPauseToggleKey: 112
@@ -39106,6 +39110,13 @@ MonoBehaviour:
   areaActivationService: {fileID: 0}
   workerAllocation: {fileID: 0}
   buildingRegistry: {fileID: 0}
+  staffHiringService: {fileID: 0}
+  specialistService: {fileID: 0}
+  speedUpService: {fileID: 0}
+  vipOfferService: {fileID: 0}
+  vipVisitService: {fileID: 0}
+  vipRewardService: {fileID: 0}
+  waveRewardService: {fileID: 0}
 --- !u!114 &1777466697
 MonoBehaviour:
   m_ObjectHideFlags: 0

@@ -9,6 +9,18 @@ namespace ResortEmpire.Core
         VipReadiness Evaluate(VipGuestDefinition guest, GuestNeedType need);
     }
 
+    [Serializable]
+    public class VipOfferSnapshot
+    {
+        public bool hasOffer;
+        public VipGuestType guestType;
+        public float totalSeconds;
+        public float remainingSeconds;
+        public VipOfferStatus status;
+        public int nextGuestIndex;
+        public int lastOfferWave = -1;
+    }
+
     public class VipOfferService : MonoBehaviour
     {
         [SerializeField] private int firstOfferAfterWave = VipTable.FirstOfferAfterWave;
@@ -27,17 +39,78 @@ namespace ResortEmpire.Core
 
         private int nextGuestIndex;
         private int lastOfferWave = -1;
+        private bool subscribed;
 
         private void Start()
         {
-            if (GameState.Instance != null)
+            Initialize();
+        }
+
+        public void Initialize()
+        {
+            if (!subscribed && GameState.Instance != null)
+            {
                 GameState.Instance.OnStateChanged += HandleStateChanged;
+                subscribed = true;
+            }
         }
 
         private void OnDestroy()
         {
-            if (GameState.Instance != null)
+            if (subscribed && GameState.Instance != null)
+            {
                 GameState.Instance.OnStateChanged -= HandleStateChanged;
+                subscribed = false;
+            }
+        }
+
+        public VipOfferSnapshot GetSnapshot()
+        {
+            var snap = new VipOfferSnapshot
+            {
+                hasOffer = Current != null,
+                nextGuestIndex = nextGuestIndex,
+                lastOfferWave = lastOfferWave
+            };
+
+            if (Current != null)
+            {
+                snap.guestType = Current.Guest.Type;
+                snap.totalSeconds = Current.TotalSeconds;
+                snap.remainingSeconds = Current.RemainingSeconds;
+                snap.status = Current.Status;
+            }
+
+            return snap;
+        }
+
+        public void RestoreSnapshot(VipOfferSnapshot snap)
+        {
+            if (snap == null) return;
+
+            nextGuestIndex = Mathf.Max(0, snap.nextGuestIndex);
+            lastOfferWave = snap.lastOfferWave;
+
+            if (!snap.hasOffer ||
+                snap.status == VipOfferStatus.Declined ||
+                snap.status == VipOfferStatus.Expired ||
+                (snap.status == VipOfferStatus.Available && snap.remainingSeconds <= 0f))
+            {
+                Current = null;
+                OfferChanged?.Invoke(null);
+                return;
+            }
+
+            VipGuestDefinition guest = VipTable.Get(snap.guestType);
+            float total = snap.totalSeconds > 0f ? snap.totalSeconds : availableSeconds;
+            var restored = new VipOffer(guest, total)
+            {
+                RemainingSeconds = Mathf.Clamp(snap.remainingSeconds, 0f, total),
+                Status = snap.status
+            };
+            restored.Readiness = BuildReadiness(guest);
+            Current = restored;
+            OfferChanged?.Invoke(Current);
         }
 
         private void Update()

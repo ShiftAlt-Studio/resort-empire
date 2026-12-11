@@ -11,7 +11,7 @@ namespace ResortEmpire.Core
         public int ReputationGranted;
         public int CoinsGranted;
         public int EnergyGranted;
-        public int MaterialsGranted; 
+        public int MaterialsGranted;
         public int ResortValueGranted;
         public int GemsGranted;
         public int ResortValueBefore;
@@ -19,6 +19,13 @@ namespace ResortEmpire.Core
         public string[] CompletedRequestNames;
         public string FeedbackQuote;
         public string BonusLabel;
+    }
+
+    [Serializable]
+    public class VipRewardSnapshot
+    {
+        public bool hasUnclaimedRewards;
+        public VipRewardSummary lastSummary;
     }
 
     public class VipRewardService : MonoBehaviour
@@ -31,19 +38,54 @@ namespace ResortEmpire.Core
         public event Action<VipRewardSummary> RewardsGranted;
         public event Action<VipRewardSummary> RewardsClaimed;
 
+        private bool subscribed;
+
         private void Start()
         {
-            if (visitService == null)
-                visitService = FindAnyObjectByType<VipVisitService>();
+            Initialize();
+        }
+
+        public void Initialize(VipVisitService visit = null)
+        {
+            if (subscribed && visitService != null)
+            {
+                visitService.VisitEnded -= HandleVisitEnded;
+                subscribed = false;
+            }
+
+            if (visit != null) visitService = visit;
+            else if (visitService == null) visitService = FindAnyObjectByType<VipVisitService>();
 
             if (visitService != null)
+            {
                 visitService.VisitEnded += HandleVisitEnded;
+                subscribed = true;
+            }
         }
 
         private void OnDestroy()
         {
-            if (visitService != null)
+            if (subscribed && visitService != null)
+            {
                 visitService.VisitEnded -= HandleVisitEnded;
+                subscribed = false;
+            }
+        }
+
+        public VipRewardSnapshot GetSnapshot()
+        {
+            return new VipRewardSnapshot
+            {
+                hasUnclaimedRewards = HasUnclaimedRewards,
+                lastSummary = LastSummary
+            };
+        }
+
+        public void RestoreSnapshot(VipRewardSnapshot snap)
+        {
+            if (snap == null) return;
+            LastSummary = snap.lastSummary;
+            HasUnclaimedRewards = snap.hasUnclaimedRewards;
         }
 
         private void HandleVisitEnded(VipVisitResult result)
@@ -68,7 +110,7 @@ namespace ResortEmpire.Core
             int reputation = CalculateRangeReward(result.Guest.Reputation, factor, minGuaranteed: 1);
             int coins = CalculateRangeReward(result.Guest.Coins, factor, minGuaranteed: 1);
             int energy = CalculateRangeReward(result.Guest.Energy, factor, minGuaranteed: 0);
-            int materials = CalculateRangeReward(result.Guest.Materials, factor, minGuaranteed: 0); 
+            int materials = CalculateRangeReward(result.Guest.Materials, factor, minGuaranteed: 0);
             int resortValue = CalculateRangeReward(result.Guest.ResortValue, factor, minGuaranteed: 1);
 
             int resortBefore = GameState.Instance != null ? GameState.Instance.ResortValue : 0;
@@ -81,7 +123,7 @@ namespace ResortEmpire.Core
                 if (energy > 0)
                     GameState.Instance.AddEnergy(energy);
                 if (materials > 0)
-                    GameState.Instance.AddMaterials(materials); 
+                    GameState.Instance.AddMaterials(materials);
                 GameState.Instance.AddResortValue(resortValue);
 
                 if (result.IsPerfect)
@@ -175,54 +217,6 @@ namespace ResortEmpire.Core
                 return "“Nice island vibes, though service could be smoother.”";
 
             return "“Too many delays this time — I expected more from a VIP stay.”";
-        }
-
-        [ContextMenu("Debug/Simulate VIP Complete (Perfect 5★)")]
-        private void DebugSimulatePerfect()
-        {
-            VipGuestDefinition chloe = VipTable.Get(VipGuestType.TravelBlogger);
-            var fake = new VipVisitResult
-            {
-                Guest = chloe,
-                SatisfactionPercent = 100f,
-                Stars = 5,
-                IsPerfect = true,
-                CompletedMain = 3,
-                TotalMain = 3,
-                BonusCompleted = true,
-                TimedOut = false
-            };
-
-            GrantRewards(fake, new[]
-            {
-                "Tropical Fruit Platter",
-                "Signature Mai Tai",
-                "Private Pool Session",
-                "Photo Shoot Spot"
-            });
-        }
-
-        [ContextMenu("Debug/Simulate VIP Complete (3★ Partial)")]
-        private void DebugSimulatePartial()
-        {
-            VipGuestDefinition investor = VipTable.Get(VipGuestType.Investor);
-            var fake = new VipVisitResult
-            {
-                Guest = investor,
-                SatisfactionPercent = 62f,
-                Stars = 3,
-                IsPerfect = false,
-                CompletedMain = 2,
-                TotalMain = 3,
-                BonusCompleted = false,
-                TimedOut = true
-            };
-
-            GrantRewards(fake, new[]
-            {
-                "Executive Briefing Room",
-                "Private Cocktail Reception"
-            });
         }
     }
 }

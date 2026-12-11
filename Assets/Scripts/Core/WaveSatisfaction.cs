@@ -23,26 +23,43 @@ namespace ResortEmpire.Core
         private float weightedSum;
         private float weightTotal;
         private bool tracking;
+        private bool subscribed;
 
         public float LastResult { get; private set; }
         public float TotalWaitUnitSeconds => totalWaitUnitSeconds;
+        public float WeightedSum => weightedSum;
+        public float WeightTotal => weightTotal;
         public bool IsTracking => tracking;
 
         public event Action<float> ResultReady;
 
         private void Start()
         {
-            if (needAggregator == null)
-                needAggregator = FindAnyObjectByType<NeedAggregator>();
+            Initialize();
+        }
 
-            if (buildingRegistry == null)
-                buildingRegistry = FindAnyObjectByType<BuildingRegistry>();
+        public void Initialize(NeedAggregator aggregator = null, BuildingRegistry registry = null)
+        {
+            if (subscribed)
+            {
+                if (needAggregator != null) needAggregator.UnitSeated -= HandleUnitSeated;
+                if (GameState.Instance != null) GameState.Instance.OnStateChanged -= HandleStateChanged;
+                subscribed = false;
+            }
+
+            if (aggregator != null) needAggregator = aggregator;
+            else if (needAggregator == null) needAggregator = FindAnyObjectByType<NeedAggregator>();
+
+            if (registry != null) buildingRegistry = registry;
+            else if (buildingRegistry == null) buildingRegistry = FindAnyObjectByType<BuildingRegistry>();
 
             if (needAggregator != null)
                 needAggregator.UnitSeated += HandleUnitSeated;
 
             if (GameState.Instance != null)
                 GameState.Instance.OnStateChanged += HandleStateChanged;
+
+            subscribed = true;
 
             if (resultLabel != null)
                 resultLabel.gameObject.SetActive(false);
@@ -113,11 +130,19 @@ namespace ResortEmpire.Core
             tracking = savedTracking;
         }
 
+        public void RestoreState(float savedWaitSeconds, float savedWeightedSum, float savedWeightTotal, bool savedTracking)
+        {
+            totalWaitUnitSeconds = Mathf.Max(0f, savedWaitSeconds);
+            weightedSum = Mathf.Max(0f, savedWeightedSum);
+            weightTotal = Mathf.Max(0f, savedWeightTotal);
+            tracking = savedTracking;
+        }
+
         private void Finish()
         {
             int servedTotal = 0;
             foreach (GuestNeedType need in AllNeeds)
-                servedTotal += needAggregator.GetServed(need);
+                servedTotal += needAggregator != null ? needAggregator.GetServed(need) : 0;
 
             float raw = weightTotal > 0f ? weightedSum / weightTotal : 1f;
             LastResult = Mathf.Max(waveFloor, raw * 100f);

@@ -33,22 +33,40 @@ namespace ResortEmpire.Core
 
         public WaveRewardSummary LastSummary { get; private set; }
         public bool HasUnclaimedRewards { get; private set; }
+        public bool PlayerActedInCurrentWave => playerActedInCurrentWave;
+        public int LastGrantedWaveNumber => lastGrantedWaveNumber;
 
         private bool playerActedInCurrentWave;
+        private int lastGrantedWaveNumber = -1;
+        private bool subscribed;
 
         public event Action<WaveRewardSummary> RewardsGranted;
         public event Action<WaveRewardSummary> RewardsClaimed;
 
         private void Start()
         {
-            if (waveSatisfaction == null)
-                waveSatisfaction = FindAnyObjectByType<WaveSatisfaction>();
-            if (needAggregator == null)
-                needAggregator = FindAnyObjectByType<NeedAggregator>();
-            if (workerAllocation == null)
-                workerAllocation = FindAnyObjectByType<WorkerAllocation>();
-            if (speedUpService == null)
-                speedUpService = FindAnyObjectByType<SpeedUpService>();
+            Initialize();
+        }
+
+        public void Initialize(
+            WaveSatisfaction satisfaction = null,
+            NeedAggregator aggregator = null,
+            WorkerAllocation allocation = null,
+            SpeedUpService speed = null)
+        {
+            Unsubscribe();
+
+            if (satisfaction != null) waveSatisfaction = satisfaction;
+            else if (waveSatisfaction == null) waveSatisfaction = FindAnyObjectByType<WaveSatisfaction>();
+
+            if (aggregator != null) needAggregator = aggregator;
+            else if (needAggregator == null) needAggregator = FindAnyObjectByType<NeedAggregator>();
+
+            if (allocation != null) workerAllocation = allocation;
+            else if (workerAllocation == null) workerAllocation = FindAnyObjectByType<WorkerAllocation>();
+
+            if (speed != null) speedUpService = speed;
+            else if (speedUpService == null) speedUpService = FindAnyObjectByType<SpeedUpService>();
 
             if (waveSatisfaction != null)
                 waveSatisfaction.ResultReady += HandleResultReady;
@@ -58,10 +76,18 @@ namespace ResortEmpire.Core
                 speedUpService.SpeedUpChanged += HandleSpeedUpChanged;
             if (GameState.Instance != null)
                 GameState.Instance.OnStateChanged += HandleStateChanged;
+
+            subscribed = true;
         }
 
         private void OnDestroy()
         {
+            Unsubscribe();
+        }
+
+        private void Unsubscribe()
+        {
+            if (!subscribed) return;
             if (waveSatisfaction != null)
                 waveSatisfaction.ResultReady -= HandleResultReady;
             if (workerAllocation != null)
@@ -70,6 +96,24 @@ namespace ResortEmpire.Core
                 speedUpService.SpeedUpChanged -= HandleSpeedUpChanged;
             if (GameState.Instance != null)
                 GameState.Instance.OnStateChanged -= HandleStateChanged;
+            subscribed = false;
+        }
+
+        public void RestoreState(
+            WaveRewardSummary summary,
+            bool hasUnclaimed,
+            bool playerActed,
+            int lastGrantedWave)
+        {
+            LastSummary = summary;
+            HasUnclaimedRewards = hasUnclaimed;
+            playerActedInCurrentWave = playerActed;
+            lastGrantedWaveNumber = lastGrantedWave;
+        }
+
+        public void RestorePlayerActed(bool playerActed)
+        {
+            playerActedInCurrentWave = playerActed;
         }
 
         private void HandleStateChanged(ResortState state)
@@ -107,6 +151,15 @@ namespace ResortEmpire.Core
         {
             if (GameState.Instance == null) return;
 
+            int waveNum = GameState.Instance.CurrentWaveNumber;
+            if (lastGrantedWaveNumber == waveNum)
+            {
+                Debug.LogWarning($"[WaveRewardService] Duplicate reward grant prevented for Wave {waveNum}.");
+                return;
+            }
+
+            lastGrantedWaveNumber = waveNum;
+
             int totalUnits = 0;
             int servedUnits = 0;
             if (needAggregator != null)
@@ -126,7 +179,7 @@ namespace ResortEmpire.Core
 
             LastSummary = new WaveRewardSummary
             {
-                WaveNumber = GameState.Instance.CurrentWaveNumber,
+                WaveNumber = waveNum,
                 SatisfactionPercent = satisfactionPercent,
                 Rating = rating,
                 GuestsServed = servedUnits,
@@ -135,7 +188,6 @@ namespace ResortEmpire.Core
                 EnergyGranted = energy,
                 ResortValueGranted = resortValue,
                 MaterialsGranted = materials
-
             };
 
             GameState.Instance.AddCoins(coins);
@@ -153,7 +205,7 @@ namespace ResortEmpire.Core
             RewardsGranted?.Invoke(LastSummary);
         }
 
-         private int CalculateMaterials(WaveRating rating)
+        private int CalculateMaterials(WaveRating rating)
         {
             switch (rating)
             {

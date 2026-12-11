@@ -28,7 +28,9 @@ namespace ResortEmpire.Core
         [SerializeField] private int managerCost = 800;
 
         private int workersHired;
+        private bool subscribed;
 
+        public int WorkersHiredCount => workersHired;
         public int WorkerCost => workerBaseCost + workerCostStep * workersHired;
         public int ManagerCost => managerCost;
 
@@ -36,23 +38,39 @@ namespace ResortEmpire.Core
 
         private void Start()
         {
-            if (workerAllocation == null) workerAllocation = FindAnyObjectByType<WorkerAllocation>();
-            if (buildingRegistry == null) buildingRegistry = FindAnyObjectByType<BuildingRegistry>();
+            Initialize();
+        }
 
-            if (GameState.Instance != null)
+        public void Initialize(WorkerAllocation allocation = null, BuildingRegistry registry = null)
+        {
+            if (allocation != null) workerAllocation = allocation;
+            else if (workerAllocation == null) workerAllocation = FindAnyObjectByType<WorkerAllocation>();
+
+            if (registry != null) buildingRegistry = registry;
+            else if (buildingRegistry == null) buildingRegistry = FindAnyObjectByType<BuildingRegistry>();
+
+            if (!subscribed && GameState.Instance != null)
             {
                 GameState.Instance.CoinsChanged += HandleCoinsChanged;
                 GameState.Instance.OnStateChanged += HandleStateChanged;
+                subscribed = true;
             }
         }
 
         private void OnDestroy()
         {
-            if (GameState.Instance != null)
+            if (subscribed && GameState.Instance != null)
             {
                 GameState.Instance.CoinsChanged -= HandleCoinsChanged;
                 GameState.Instance.OnStateChanged -= HandleStateChanged;
+                subscribed = false;
             }
+        }
+
+        public void RestoreWorkersHiredCount(int count)
+        {
+            workersHired = Mathf.Max(0, count);
+            Changed?.Invoke();
         }
 
         private void HandleCoinsChanged(int coins) => Changed?.Invoke();

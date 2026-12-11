@@ -47,15 +47,46 @@ namespace ResortEmpire.Core
         [SerializeField] private Area[] areas;
 
         private bool spaUnlocked;
+        private bool initialized;
 
         public event Action<AreaType> AreaActivated;
 
         private void Start()
         {
-            if (buildingRegistry == null)
-                buildingRegistry = FindAnyObjectByType<BuildingRegistry>();
-            if (workerAllocation == null)
-                workerAllocation = FindAnyObjectByType<WorkerAllocation>();
+            Initialize();
+        }
+
+        public void Initialize(BuildingRegistry registry = null, WorkerAllocation allocation = null)
+        {
+            if (registry != null) buildingRegistry = registry;
+            else if (buildingRegistry == null) buildingRegistry = FindAnyObjectByType<BuildingRegistry>();
+
+            if (allocation != null) workerAllocation = allocation;
+            else if (workerAllocation == null) workerAllocation = FindAnyObjectByType<WorkerAllocation>();
+
+            initialized = true;
+        }
+
+        public void ConfigureArea(
+            AreaType type,
+            GuestNeedType need,
+            Building building,
+            GameObject siteObject = null,
+            int requiredReputation = 0)
+        {
+            var list = areas != null ? new List<Area>(areas) : new List<Area>();
+            Area existing = list.Find(a => a != null && a.type == type);
+            if (existing == null)
+            {
+                existing = new Area { type = type };
+                list.Add(existing);
+            }
+
+            existing.need = need;
+            existing.building = building;
+            existing.siteObject = siteObject;
+            existing.requiredReputation = requiredReputation;
+            areas = list.ToArray();
         }
 
         public bool IsActivated(AreaType type)
@@ -72,7 +103,7 @@ namespace ResortEmpire.Core
 
             foreach (Area a in areas)
             {
-                if (IsActivated(a.type))
+                if (a != null && IsActivated(a.type))
                     list.Add(a.type);
             }
             return list;
@@ -80,24 +111,33 @@ namespace ResortEmpire.Core
 
         public void RestoreUnlockedAreas(IEnumerable<AreaType> unlockedAreas)
         {
-            if (unlockedAreas == null || GameState.Instance == null) return;
-            if (buildingRegistry == null) buildingRegistry = FindAnyObjectByType<BuildingRegistry>();
+            if (GameState.Instance == null) return;
+            if (!initialized) Initialize();
 
-            foreach (AreaType type in unlockedAreas)
+            var unlockedSet = unlockedAreas != null
+                ? new HashSet<AreaType>(unlockedAreas)
+                : new HashSet<AreaType>();
+
+            spaUnlocked = unlockedSet.Contains(AreaType.Spa);
+
+            if (areas == null) return;
+
+            foreach (Area a in areas)
             {
-                Area a = Find(type);
                 if (a == null) continue;
+                bool isUnlocked = unlockedSet.Contains(a.type);
 
-                if (type == AreaType.Spa)
-                    spaUnlocked = true;
-                else
-                    GameState.Instance.UnlockNeed(a.need);
-                if (a.siteObject != null) a.siteObject.SetActive(false);
-                if (a.building != null)
+                if (isUnlocked)
                 {
-                    a.building.gameObject.SetActive(true);
-                    if (buildingRegistry != null)
-                        buildingRegistry.Register(a.building);
+                    if (a.type != AreaType.Spa)
+                        GameState.Instance.UnlockNeed(a.need);
+                    if (a.siteObject != null) a.siteObject.SetActive(false);
+                    if (a.building != null)
+                    {
+                        a.building.gameObject.SetActive(true);
+                        if (buildingRegistry != null)
+                            buildingRegistry.Register(a.building);
+                    }
                 }
             }
         }
@@ -196,6 +236,8 @@ namespace ResortEmpire.Core
 
         public bool Activate(AreaType type)
         {
+            if (!initialized) Initialize();
+
             Area a = Find(type);
             if (a == null || a.building == null)
             {
@@ -206,11 +248,8 @@ namespace ResortEmpire.Core
             if (GameState.Instance == null || IsActivated(type))
                 return false;
 
-            if (buildingRegistry == null) buildingRegistry = FindAnyObjectByType<BuildingRegistry>();
             if (buildingRegistry == null) return false;
             if (type == AreaType.Spa && a.building.Type != BuildingType.Spa) return false;
-            if (type != AreaType.Spa && workerAllocation == null)
-                workerAllocation = FindAnyObjectByType<WorkerAllocation>();
             if (type != AreaType.Spa && workerAllocation == null) return false;
 
             if (a.siteObject != null) a.siteObject.SetActive(false);
@@ -235,7 +274,7 @@ namespace ResortEmpire.Core
         {
             if (areas == null) return null;
             foreach (Area a in areas)
-                if (a.type == type) return a;
+                if (a != null && a.type == type) return a;
             return null;
         }
     }

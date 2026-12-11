@@ -58,11 +58,24 @@ namespace ResortEmpire.Core
             GuestNeedType.Food
         };
 
+        public static void ResetInstanceForTests()
+        {
+            Instance = null;
+        }
+
         private void Awake()
+        {
+            Initialize();
+        }
+
+        public void Initialize()
         {
             if (Instance != null && Instance != this)
             {
-                Destroy(gameObject);
+                if (Application.isPlaying)
+                    Destroy(gameObject);
+                else
+                    DestroyImmediate(gameObject);
                 return;
             }
             Instance = this;
@@ -78,6 +91,12 @@ namespace ResortEmpire.Core
             Reputation = startingReputation;
 
             Debug.Log($"GameState: {CurrentState}, workers: {AvailableWorkers}, coins: {Coins}, energy: {Energy}, resortValue: {ResortValue}");
+        }
+
+        private void OnDestroy()
+        {
+            if (Instance == this)
+                Instance = null;
         }
 
         public List<NeedDemand> GetForecast()
@@ -237,7 +256,8 @@ namespace ResortEmpire.Core
             Materials = Mathf.Max(0, amount);
             MaterialsChanged?.Invoke(Materials);
         }
-         public void AddGems(int amount)
+
+        public void AddGems(int amount)
         {
             if (amount <= 0) return;
             Gems += amount;
@@ -268,7 +288,7 @@ namespace ResortEmpire.Core
             return firstPerfectStayGems;
         }
 
-         public void AddReputation(int amount)
+        public void AddReputation(int amount)
         {
             if (amount <= 0) return;
             Reputation += amount;
@@ -286,10 +306,10 @@ namespace ResortEmpire.Core
 
         [ContextMenu("Debug/Add 10 Reputation")]
         private void DebugAddReputation() => AddReputation(10);
-        
+
         [ContextMenu("Debug/Grant First Perfect Stay Gems")]
         private void DebugFirstPerfectStay() => Debug.Log($"First Perfect Stay: +{GrantFirstPerfectStayGems()} Gems");
-        
+
         [ContextMenu("Debug/Spend All Energy")]
         private void DebugSpendAllEnergy() => TrySpendEnergy(Energy);
 

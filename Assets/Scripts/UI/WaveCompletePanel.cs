@@ -59,6 +59,7 @@ namespace ResortEmpire.UI
         private Button doubleTipsButton;
         private TMP_Text doubleTipsButtonText;
         private WaveRewardSummary activeSummary;
+        private GameObject leftSatObj;
 
         private readonly List<Image> starCenterFills = new List<Image>(5);
         private readonly List<Image> starRingImages = new List<Image>(5);
@@ -101,6 +102,23 @@ namespace ResortEmpire.UI
 
             if (GameState.Instance != null)
                 GameState.Instance.OnStateChanged += HandleStateChanged;
+
+            PrewarmText();
+        }
+        
+        private void PrewarmText()
+        {
+            const string chars =
+                "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 +-x%/&!.,:()★";
+
+            if (titleFontAsset != null)
+                titleFontAsset.TryAddCharacters(chars, out _);
+            if (bodyFontAsset != null && bodyFontAsset != titleFontAsset)
+                bodyFontAsset.TryAddCharacters(chars, out _);
+
+            if (panelRoot == null) return;
+            foreach (var t in panelRoot.GetComponentsInChildren<TMP_Text>(true))
+                t.ForceMeshUpdate(true, true);
         }
 
         private void OnDestroy()
@@ -130,7 +148,9 @@ namespace ResortEmpire.UI
                 if (tmp != null && tmp.gameObject.name.Contains("WaveSatisfaction"))
                     tmp.gameObject.SetActive(false);
             }
-            GameObject leftSatObj = GameObject.Find("WaveSatisfactionText");
+            // SS-198: GameObject.Find scans the whole scene; look it up only while we have no live reference.
+            if (leftSatObj == null)
+                leftSatObj = GameObject.Find("WaveSatisfactionText");
             if (leftSatObj != null) leftSatObj.SetActive(false);
 
             if (titleText != null)

@@ -1,0 +1,23 @@
+Suhrn analyzy herných dat
+
+players: 3
+sessions: 5
+events: 154
+waves_completed: 13
+waves_with_full_duration: 13
+average_rating_stars: 4.85
+average_satisfaction_percent: 95.6
+average_wave_duration_seconds: 98.2
+worker_moves_total: 38
+worker_moves_per_player: 12.7
+energy_used_total: 45.0
+speed_ups_total: 15
+upgrades_total: 10
+vip_accepted: 3
+vip_deferred: 0
+vip_declined: 1
+vip_offer_expired: 0
+vip_visit_complete: 3
+vip_average_stars: 4.0
+bottlenecks_detected: 14
+waves_with_bottleneck: 5

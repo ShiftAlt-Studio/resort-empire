@@ -110,3 +110,8 @@ InitTestScene*.unity*
 
 # Enterprise Architect lock files
 *.laccdb
+
+# Analytics tools output
+analytics_output/
+sample_data/
+__pycache__/

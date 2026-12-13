@@ -89,33 +89,39 @@ namespace ResortEmpire.UI
             {
                 cap = string.IsNullOrEmpty(request.CapReason)
                     ? $" - max {request.QualityCap} stars"
-                    : $" - max {request.QualityCap} stars ({request.CapReason})";
+                    : $" - max {request.QualityCap} stars: {request.CapReason}";
             }
 
             switch (request.State)
             {
                 case VipRequestState.Missing:
-                    string missing = def.Materials > 0 ? $"MISSING: {def.Materials} Materials" : "MISSING";
+                    int owned = GameState.Instance != null ? GameState.Instance.Materials : 0;
+                    bool canFix = owned >= def.Materials;
+                    string missing = def.Materials <= 0
+                        ? "Missing"
+                        : canFix
+                            ? $"Needs {def.Materials} {MaterialsWord(def.Materials)}"
+                            : $"Needs {def.Materials} {MaterialsWord(def.Materials)} (have {owned})";
                     SetStatus(missing + cap, missingColor);
-                    SetAction(true, "FIX", redButton, true);
+                    SetAction(true, "FIX", redButton, canFix);
                     SetIcon(missingIcon);
                     break;
 
                 case VipRequestState.Ready:
-                    SetStatus("READY" + cap, readyColor);
+                    SetStatus("Ready" + cap, readyColor);
                     SetAction(true, "SERVE", greenButton, true);
                     SetIcon(readyIcon);
                     break;
 
                 case VipRequestState.InProgress:
                     int seconds = Mathf.CeilToInt(Mathf.Max(0f, request.RemainingSeconds));
-                    SetStatus($"IN PROGRESS ({seconds / 60:00}:{seconds % 60:00} left){cap}", progressColor);
+                    SetStatus($"In progress {seconds / 60:00}:{seconds % 60:00}{cap}", progressColor);
                     SetAction(true, "SPEED UP", orangeButton, !request.SpeedUpUsed);
                     SetIcon(progressIcon);
                     break;
 
                 default:
-                    SetStatus("DONE" + cap, doneColor);
+                    SetStatus("Done" + cap, doneColor);
                     SetAction(false, string.Empty, null, false);
                     SetIcon(doneIcon);
                     break;
@@ -126,6 +132,8 @@ namespace ResortEmpire.UI
         {
             gameObject.SetActive(false);
         }
+
+        private static string MaterialsWord(int count) => count == 1 ? "Material" : "Materials";
 
         private void SetStatus(string text, Color color)
         {

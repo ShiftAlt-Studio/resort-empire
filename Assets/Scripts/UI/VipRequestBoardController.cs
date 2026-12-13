@@ -101,7 +101,7 @@ namespace ResortEmpire.UI
             if (vipButtonTimerText != null)
             {
                 int seconds = Mathf.CeilToInt(Mathf.Max(0f, visit.RemainingSeconds));
-                vipButtonTimerText.text = $"{seconds / 60:00}:{seconds % 60:00}";
+                vipButtonTimerText.text = $"VIP {seconds / 60:00}:{seconds % 60:00}";
             }
         }
 

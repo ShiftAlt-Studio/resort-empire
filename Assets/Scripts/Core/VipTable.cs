@@ -6,12 +6,13 @@ namespace ResortEmpire.Core
         public string GuestName;
         public string Title;
         public string Promise;
-        public int Difficulty;           
+        public int Difficulty;
         public GuestNeedType[] Needs;
         public VipRewardRange Coins;
         public VipRewardRange ResortValue;
         public VipRewardRange Reputation;
         public VipRewardRange Energy;
+        public VipRewardRange Materials;
     }
 
     public static class VipTable
@@ -35,7 +36,8 @@ namespace ResortEmpire.Core
                 Coins = new VipRewardRange(60, 120),
                 ResortValue = new VipRewardRange(15, 50),
                 Reputation = new VipRewardRange(10, 40),
-                Energy = new VipRewardRange(0, 15)
+                Energy = new VipRewardRange(0, 15),
+                Materials = new VipRewardRange(1, 4)
             },
             new VipGuestDefinition
             {
@@ -48,7 +50,8 @@ namespace ResortEmpire.Core
                 Coins = new VipRewardRange(50, 100),
                 ResortValue = new VipRewardRange(12, 40),
                 Reputation = new VipRewardRange(8, 30),
-                Energy = new VipRewardRange(0, 10)
+                Energy = new VipRewardRange(0, 10),
+                Materials = new VipRewardRange(1, 3)
             },
             new VipGuestDefinition
             {
@@ -61,7 +64,8 @@ namespace ResortEmpire.Core
                 Coins = new VipRewardRange(80, 160),
                 ResortValue = new VipRewardRange(20, 60),
                 Reputation = new VipRewardRange(12, 50),
-                Energy = new VipRewardRange(0, 20)
+                Energy = new VipRewardRange(0, 20),
+                Materials = new VipRewardRange(2, 5)
             },
             new VipGuestDefinition
             {
@@ -74,7 +78,8 @@ namespace ResortEmpire.Core
                 Coins = new VipRewardRange(40, 80),
                 ResortValue = new VipRewardRange(10, 30),
                 Reputation = new VipRewardRange(6, 25),
-                Energy = new VipRewardRange(0, 8)
+                Energy = new VipRewardRange(0, 8),
+                Materials = new VipRewardRange(1, 3)
             }
         };
 

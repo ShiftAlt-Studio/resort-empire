@@ -35,6 +35,7 @@ namespace ResortEmpire.Core
 
         private readonly bool[] used = new bool[AllNeeds.Length];
         private readonly float[] remaining = new float[AllNeeds.Length];
+        private bool subscribed;
 
         public int EnergyCost => energyCost;
         public float DurationSeconds => durationSeconds;
@@ -43,22 +44,29 @@ namespace ResortEmpire.Core
 
         private void Start()
         {
-            if (buildingRegistry == null)
-                buildingRegistry = FindAnyObjectByType<BuildingRegistry>();
+            Initialize();
+        }
 
-            if (GameState.Instance != null)
+        public void Initialize(BuildingRegistry registry = null)
+        {
+            if (registry != null) buildingRegistry = registry;
+            else if (buildingRegistry == null) buildingRegistry = FindAnyObjectByType<BuildingRegistry>();
+
+            if (!subscribed && GameState.Instance != null)
             {
                 GameState.Instance.OnStateChanged += HandleStateChanged;
                 GameState.Instance.EnergyChanged += HandleEnergyChanged;
+                subscribed = true;
             }
         }
 
         private void OnDestroy()
         {
-            if (GameState.Instance != null)
+            if (subscribed && GameState.Instance != null)
             {
                 GameState.Instance.OnStateChanged -= HandleStateChanged;
                 GameState.Instance.EnergyChanged -= HandleEnergyChanged;
+                subscribed = false;
             }
         }
 
@@ -101,6 +109,35 @@ namespace ResortEmpire.Core
         }
 
         public float GetRemainingSeconds(GuestNeedType need) => remaining[(int)need];
+
+        public void GetSnapshot(out bool[] usedCopy, out float[] remainingCopy)
+        {
+            usedCopy = (bool[])used.Clone();
+            remainingCopy = (float[])remaining.Clone();
+        }
+
+        public void RestoreState(bool[] savedUsed, float[] savedRemaining)
+        {
+            Array.Clear(used, 0, used.Length);
+            Array.Clear(remaining, 0, remaining.Length);
+
+            if (savedUsed != null)
+            {
+                int len = Mathf.Min(used.Length, savedUsed.Length);
+                Array.Copy(savedUsed, used, len);
+            }
+
+            if (savedRemaining != null)
+            {
+                int len = Mathf.Min(remaining.Length, savedRemaining.Length);
+                for (int i = 0; i < len; i++)
+                {
+                    remaining[i] = Mathf.Clamp(savedRemaining[i], 0f, durationSeconds);
+                    if (remaining[i] > 0f)
+                        used[i] = true;
+                }
+            }
+        }
 
         public SpeedUpState GetState(GuestNeedType need)
         {

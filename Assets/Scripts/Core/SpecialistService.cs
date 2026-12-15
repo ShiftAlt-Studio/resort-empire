@@ -47,7 +47,8 @@ namespace ResortEmpire.Core
         {
             if (!IsHireWindowOpen) return SpecialistHireResult.WaveInProgress;
             if (hired.Contains(type)) return SpecialistHireResult.AlreadyHired;
-            if (!GameState.Instance.TrySpendCoins(GetCost(type))) return SpecialistHireResult.NotEnoughCoins;
+            if (GameState.Instance == null || !GameState.Instance.TrySpendCoins(GetCost(type)))
+                return SpecialistHireResult.NotEnoughCoins;
 
             hired.Add(type);
             Save();
@@ -58,6 +59,30 @@ namespace ResortEmpire.Core
 
         public List<SpecialistType> GetHiredSnapshot() => new List<SpecialistType>(hired);
 
+        public void RestoreHiredSnapshot(IEnumerable<SpecialistType> savedHired)
+        {
+            hired.Clear();
+            if (savedHired != null)
+            {
+                foreach (SpecialistType t in savedHired)
+                {
+                    if (Enum.IsDefined(typeof(SpecialistType), t))
+                        hired.Add(t);
+                }
+            }
+            Save();
+        }
+
+        public void ClearSaved()
+        {
+            hired.Clear();
+            if (PlayerPrefs.HasKey(SaveKey))
+            {
+                PlayerPrefs.DeleteKey(SaveKey);
+                PlayerPrefs.Save();
+            }
+        }
+
         private void Save()
         {
             var data = new SaveData { hired = GetHiredSnapshot() };
@@ -65,16 +90,31 @@ namespace ResortEmpire.Core
             PlayerPrefs.Save();
         }
 
-        private void Load()
+        public void Load()
         {
             if (!PlayerPrefs.HasKey(SaveKey)) return;
 
-            SaveData data = JsonUtility.FromJson<SaveData>(PlayerPrefs.GetString(SaveKey, string.Empty));
-            if (data == null || data.hired == null) return;
+            string json = PlayerPrefs.GetString(SaveKey, string.Empty);
+            if (string.IsNullOrEmpty(json)) return;
 
-            hired.Clear();
-            foreach (SpecialistType t in data.hired)
-                hired.Add(t);
+            try
+            {
+                SaveData data = JsonUtility.FromJson<SaveData>(json);
+                if (data == null || data.hired == null) return;
+
+                hired.Clear();
+                foreach (SpecialistType t in data.hired)
+                {
+                    if (Enum.IsDefined(typeof(SpecialistType), t))
+                        hired.Add(t);
+                }
+            }
+            catch (Exception e)
+            {
+                Debug.LogWarning($"[SpecialistService] Corrupted specialist save ignored: {e.Message}");
+                PlayerPrefs.DeleteKey(SaveKey);
+                PlayerPrefs.Save();
+            }
         }
     }
 }

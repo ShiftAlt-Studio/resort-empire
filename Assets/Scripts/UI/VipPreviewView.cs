@@ -46,6 +46,13 @@ namespace ResortEmpire.UI
         [SerializeField] private Color goodColor = new Color32(0x10, 0xB9, 0x81, 0xFF);
         [SerializeField] private Color riskyColor = new Color32(0xFF, 0x7A, 0x2F, 0xFF);
 
+        [Header("What is needed for 5 stars")]
+        [SerializeField] private TMP_Text requirementsText;
+        [SerializeField] private Color requirementsReadyColor = new Color32(0x15, 0x80, 0x3D, 0xFF);
+        [SerializeField] private Color requirementsMissingColor = new Color32(0xC2, 0x41, 0x0C, 0xFF);
+
+        private VipReadinessEvaluator evaluator;
+
         [Header("Buttons")]
         [SerializeField] private Button openRequestsButton;
         [SerializeField] private Button backButton;
@@ -81,6 +88,7 @@ namespace ResortEmpire.UI
             if (resortValueText != null) resortValueText.text = $"+{g.ResortValue.Min:N0}-{g.ResortValue.Max:N0} Resort Value";
 
             SetReadiness(offer);
+            SetRequirements(g);
             SetTime(offer);
 
             if (root != null) root.SetActive(true);
@@ -135,6 +143,30 @@ namespace ResortEmpire.UI
                 bool good = r.Level == VipReadiness.Good;
                 if (chip.dot != null) chip.dot.color = good ? goodColor : riskyColor;
                 if (chip.label != null) chip.label.text = $"{NeedName(r.Need)}: {(good ? "Good" : "Risky")}";
+            }
+        }
+
+        private void SetRequirements(VipGuestDefinition guest)
+        {
+            if (requirementsText == null) return;
+            if (evaluator == null) evaluator = FindAnyObjectByType<VipReadinessEvaluator>();
+            if (evaluator == null)
+            {
+                requirementsText.gameObject.SetActive(false);
+                return;
+            }
+
+            var missing = evaluator.GetMissingRequirements(guest);
+            requirementsText.gameObject.SetActive(true);
+            if (missing.Count == 0)
+            {
+                requirementsText.text = "Your resort is ready for a 5-star stay!";
+                requirementsText.color = requirementsReadyColor;
+            }
+            else
+            {
+                requirementsText.text = "For 5 stars you need: " + string.Join(", ", missing);
+                requirementsText.color = requirementsMissingColor;
             }
         }
 

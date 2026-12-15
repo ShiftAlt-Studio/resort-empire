@@ -35,8 +35,34 @@ namespace ResortEmpire.Core
 
         public int StaffedCount => AssignedWorkerCount;
 
+        private bool initialStaffingApplied;
+
         private void Awake()
         {
+            ApplyInitialStaffingIfNeeded();
+        }
+
+        private void Start()
+        {
+            Initialize();
+
+            if (GameState.Instance != null && GameState.Instance.AvailableWorkers != AssignedWorkerCount)
+                Debug.LogWarning($"[WorkerAllocation] startingWorkers = {GameState.Instance.AvailableWorkers}, assigned = {AssignedWorkerCount}.");
+        }
+
+        public void Initialize(BuildingRegistry registry = null)
+        {
+            ApplyInitialStaffingIfNeeded();
+
+            if (registry != null) buildingRegistry = registry;
+            else if (buildingRegistry == null) buildingRegistry = FindAnyObjectByType<BuildingRegistry>();
+        }
+
+        private void ApplyInitialStaffingIfNeeded()
+        {
+            if (initialStaffingApplied) return;
+            initialStaffingApplied = true;
+
             foreach (GuestNeedType need in initiallyStaffed)
             {
                 int i = (int)need;
@@ -44,13 +70,15 @@ namespace ResortEmpire.Core
             }
         }
 
-        private void Start()
+        public void SetInitialStaffing(params GuestNeedType[] needs)
         {
-            if (buildingRegistry == null)
-                buildingRegistry = FindAnyObjectByType<BuildingRegistry>();
-
-            if (GameState.Instance != null && GameState.Instance.AvailableWorkers != AssignedWorkerCount)
-                Debug.LogWarning($"[WorkerAllocation] startingWorkers = {GameState.Instance.AvailableWorkers}, assigned = {AssignedWorkerCount}.");
+            Array.Clear(workerCounts, 0, workerCounts.Length);
+            if (needs == null) return;
+            foreach (GuestNeedType need in needs)
+            {
+                int i = (int)need;
+                if (i >= 0 && i < workerCounts.Length) workerCounts[i]++;
+            }
         }
 
         public int ActiveBuildingCount

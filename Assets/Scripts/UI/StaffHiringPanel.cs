@@ -93,6 +93,9 @@ namespace ResortEmpire.UI
 
         public void OpenFor(Building building)
         {
+            if (building == null || building.Type == BuildingType.Spa)
+                return;
+
             selected = building;
             if (gameObject.activeSelf) Rebuild();
             else gameObject.SetActive(true);
@@ -158,7 +161,8 @@ namespace ResortEmpire.UI
 
             List<Building> buildings = new List<Building>();
             foreach (Building building in buildingRegistry.AllBuildings)
-                if (building != null) buildings.Add(building);
+                if (building != null && building.Type != BuildingType.Spa)
+                    buildings.Add(building);
 
             List<SpecialistType> specialistTypes = new List<SpecialistType>();
             if (specialists != null)
@@ -194,7 +198,7 @@ namespace ResortEmpire.UI
                     AddRow(
                         SpecialistTable.GetDisplayName(type),
                         hired ? "Hired" : "VIP specialist",
-                        hired ? "Hired" : $"Hire  {specialists.GetCost(type)}",
+                        hired ? "Hired" : $"Hire <sprite name=\"coin\"> {specialists.GetCost(type):N0}",
                         canHire,
                         () => Report(specialists.TryHire(type)),
                         GetSpecialistIcon(type));
@@ -247,7 +251,7 @@ namespace ResortEmpire.UI
 
             string workerSubtitle = $"Workers: {workerCount}/{building.WorkerSlots}";
             string workerButton = !buildingSlotFree ? "Full"
-                : (slotFree ? $"Hire  {hiring.WorkerCost}" : "Max");
+                : (slotFree ? $"Hire <sprite name=\"coin\"> {hiring.WorkerCost:N0}" : "Max");
 
             AddRow(
                 "Worker",
@@ -260,7 +264,7 @@ namespace ResortEmpire.UI
             AddRow(
                 "Manager",
                 building.HasManager ? "Hired" : "Faster service",
-                building.HasManager ? "Hired" : $"Hire  {hiring.ManagerCost}",
+                building.HasManager ? "Hired" : $"Hire <sprite name=\"coin\"> {hiring.ManagerCost:N0}",
                 hiring.CanHireManager(building),
                 () => Report(hiring.TryHireManager(building)),
                 managerIcon);

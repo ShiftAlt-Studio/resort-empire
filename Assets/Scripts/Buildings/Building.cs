@@ -34,9 +34,11 @@ public class Building : MonoBehaviour
     public int Level => level;
     public bool IsMaxLevel => level >= MaxLevel;
 
-    public int WorkerSlots => workerSlotsByLevel != null && workerSlotsByLevel.Length >= level
-        ? Mathf.Max(1, workerSlotsByLevel[level - 1])
-        : (level >= 5 ? 3 : level >= 4 ? 2 : 1);
+    public int WorkerSlots => buildingType == BuildingType.Spa
+        ? 0
+        : workerSlotsByLevel != null && workerSlotsByLevel.Length >= level
+            ? Mathf.Max(1, workerSlotsByLevel[level - 1])
+            : (level >= 5 ? 3 : level >= 4 ? 2 : 1);
 
     public int BaseQuality => baseQualityByLevel != null && baseQualityByLevel.Length >= level
         ? Mathf.Max(0, baseQualityByLevel[level - 1])
@@ -49,6 +51,28 @@ public class Building : MonoBehaviour
     public int NextUpgradeCost => IsMaxLevel ? 0 : upgradeCosts[level - 1];
 
     private int SeatsAt(int lvl) => seatsByLevel[Mathf.Clamp(lvl, 1, MaxLevel) - 1];
+
+    public void Configure(
+        BuildingType type,
+        GuestNeedType need,
+        int initialLevel = 1,
+        int[] customSeats = null,
+        int[] customUpgradeCosts = null,
+        int[] customBaseQuality = null,
+        int[] customWorkerSlots = null)
+    {
+        buildingType = type;
+        servedNeed = need;
+        if (customSeats != null && customSeats.Length == MaxLevel)
+            seatsByLevel = (int[])customSeats.Clone();
+        if (customUpgradeCosts != null && customUpgradeCosts.Length == MaxLevel - 1)
+            upgradeCosts = (int[])customUpgradeCosts.Clone();
+        if (customBaseQuality != null && customBaseQuality.Length == MaxLevel)
+            baseQualityByLevel = (int[])customBaseQuality.Clone();
+        if (customWorkerSlots != null && customWorkerSlots.Length == MaxLevel)
+            workerSlotsByLevel = (int[])customWorkerSlots.Clone();
+        level = Mathf.Clamp(initialLevel, 1, MaxLevel);
+    }
 
     public void SetLevel(int newLevel)
     {
